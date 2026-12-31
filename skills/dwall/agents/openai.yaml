@@ -1,0 +1,4 @@
+interface:
+  display_name: "dwall 动态壁纸"
+  short_description: "在 Mac 上用本地视频和动图更换桌面壁纸，按屏幕控制播放和节能模式"
+  default_prompt: "用 $dwall 把 ~/Movies/ocean.mp4 设置为主屏动态壁纸。"

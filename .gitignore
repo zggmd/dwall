@@ -1,0 +1,39 @@
+# SwiftPM, Xcode and local executables
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+*.dSYM/
+/dwall
+
+# Local configuration and scratch files
+.DS_Store
+.env
+.env.*
+*.log
+*.pem
+*.key
+*.p12
+*.mobileprovision
+*.xcuserstate
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.codex/
+.agents/
+/config.json
+/local/
+/tmp/
+
+# Keep local wallpaper samples and conversions out of Git
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.m4v
+*.mkv
+*.webm
+*.heic
+*.gif
+*.apng
+*.webp
