@@ -8,19 +8,44 @@ A native Swift CLI for animated macOS wallpapers. Per-display playback, automati
 
 ## 快速开始
 
-需要 macOS 14 或更高版本及 Swift 工具链。使用已登录的 macOS 图形桌面会话。仓库只分发源码，以下命令将程序安装到当前用户的 `~/.local/bin`。
+**[下载 dwall v0.1.0 通用版 ZIP](https://github.com/zggmd/dwall/releases/download/v0.1.0/dwall-macos-universal.zip)** · [直接下载可执行文件](https://github.com/zggmd/dwall/releases/download/v0.1.0/dwall) · [SHA-256 校验值](https://github.com/zggmd/dwall/releases/download/v0.1.0/SHA256SUMS) · [所有版本](https://github.com/zggmd/dwall/releases)
+
+支持 macOS 14 及以上版本，包含 Apple Silicon 和 Intel 两种架构。运行 CLI 无需 Xcode、Swift 工具链或第三方播放器。请在已登录的 Mac 桌面中使用终端。
+
+### 下载后直接用
+
+解压 ZIP，在终端输入 `cd `（末尾保留空格），将解压后的文件夹拖进终端，按回车。然后运行以下命令，把示例路径换成自己的视频。
 
 ```sh
-git clone https://github.com/zggmd/dwall.git
-cd dwall
-./scripts/install.sh
-export PATH="$HOME/.local/bin:$PATH"
-
-# 换成自己的本地视频路径
-dwall set "$HOME/Movies/ocean.mp4"
-dwall status
-dwall stop
+./dwall --help
+./dwall set "$HOME/Movies/ocean.mp4"
+./dwall status
+./dwall stop
 ```
+
+如果直接下载单个 `dwall` 文件，请在文件所在目录先运行 `chmod +x ./dwall`。ZIP 已保留执行权限。GitHub 自动生成的 **Source code** 压缩包只包含源码。
+
+**首次打开** · v0.1.0 使用本地临时签名（ad hoc），未经 Apple 公证。macOS 可能提示无法验证开发者。请先核对下载来源和 SHA-256，再参阅 [Apple 安全打开 App 的说明](https://support.apple.com/zh-cn/102445)。如果提示文件已损坏、存在恶意软件或校验不符，请停止使用。
+
+### 通过终端安装到当前用户
+
+以下命令下载固定版本，在校验通过后安装到 `~/.local/bin/dwall`。已有旧版本时请先执行 `dwall stop`，确认可以替换同名文件。安装不需要 sudo。
+
+```sh
+(
+  tmp="$(mktemp -d)" || exit 1
+  trap 'rm -f "$tmp/dwall"; rmdir "$tmp"' EXIT
+  cd "$tmp" &&
+  curl -fL https://github.com/zggmd/dwall/releases/download/v0.1.0/dwall -o dwall &&
+  echo '26a8909e6a4fd706c6f6c275b16671195679d15dbaa83b409f0f7f7bc546b387  dwall' | shasum -a 256 -c - &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 755 dwall "$HOME/.local/bin/dwall"
+) &&
+export PATH="$HOME/.local/bin:$PATH" &&
+dwall --help
+```
+
+如需在新终端里直接调用 `dwall`，把上面的 PATH 设置加入 shell 配置。也可以[从源码编译、更新或卸载](docs/build.md)。
 
 动态壁纸通过桌面层窗口显示，原系统壁纸保留。**单帧图片会直接更换系统静态壁纸，`stop` 无法撤销。** 如果只想测试动态效果，建议从 MP4 开始。
 
@@ -41,7 +66,9 @@ dwall power eco
 
 ## 实测体积与能耗
 
-M1 Max、macOS 27.2.1、arm64 Release 构建的独立可执行文件为 **551,768 字节，约 539 KiB**。实测在双屏环境中仅主屏播放，CPU 以单个核心为 100%。
+v0.1.0 通用版 ZIP 为 **224,038 字节（约 219 KiB）**，解压后的双架构可执行文件为 **581,360 字节（约 568 KiB）**。
+
+下表使用 M1 Max、macOS 27.2.1 上的 arm64 单架构 Release 测试版（约 539 KiB）。实测在双屏环境中仅主屏播放，CPU 以单个核心为 100%。
 
 | 素材 | 平均进程内存 | 平均 CPU | 进程归属功率 |
 | --- | ---: | ---: | ---: |
@@ -61,7 +88,7 @@ movie="$(dwall optimize "$HOME/Pictures/clouds.gif")" && dwall set "$movie"
 
 ## 在 Codex 中使用
 
-安装 CLI 后运行 `./scripts/install-skill.sh`，然后在 Codex 新会话中输入下面的请求。
+安装 CLI 后，在源码仓库根目录运行 `./scripts/install-skill.sh`，然后在 Codex 新会话中输入下面的请求。
 
 > 用 $dwall 把 ~/Movies/ocean.mp4 设为主屏动态壁纸，完整显示画面。
 

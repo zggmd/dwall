@@ -4,7 +4,9 @@
 
 ## 安装
 
-在仓库根目录执行以下命令。已装好 CLI 时可跳过第一条。
+使用 [Release 预编译版](../README.md#快速开始)时，先将 CLI 安装到 `~/.local/bin/dwall`。技能文件需要从仓库获取，Release 的二进制包只含程序和许可证。动图检查脚本需要 Swift，单独运行 CLI 不需要。
+
+在仓库根目录执行以下命令。已装好 CLI 时跳过第一条。
 
 ```sh
 ./scripts/install.sh

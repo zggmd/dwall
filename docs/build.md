@@ -2,6 +2,14 @@
 
 [首页](../README.md) · [CLI 接口](cli.md) · [使用指南](usage.md)
 
+## 免编译安装
+
+只使用 dwall 时，直接[下载 macOS 通用版 ZIP](https://github.com/zggmd/dwall/releases/download/v0.1.0/dwall-macos-universal.zip)，按 [README 的快速开始](../README.md#快速开始) 运行即可。下文的 Swift 工具链要求仅针对源码构建和测试。
+
+如需手动核对下载包，在存放 ZIP 的目录运行 `shasum -a 256 dwall-macos-universal.zip`，对照同一版本的 [SHA256SUMS](https://github.com/zggmd/dwall/releases/download/v0.1.0/SHA256SUMS) 中对应文件名的值。解压后也可以校验 `dwall`。两个文件的校验值不同。
+
+临时运行时可直接从解压目录调用 `./dwall`。若需常驻、开机自启或使用 Codex 技能，建议先把程序安装到固定位置。更新时先用旧版本执行 `dwall stop`，再用新版本替换。使用独立程序也可以先执行 `./dwall autostart off` 和 `./dwall stop`，然后移除该文件。
+
 ## 环境
 
 - macOS 14 或以上，运行壁纸需要已登录图形桌面。实测平台为 Apple Silicon，未在 Intel Mac 上验证。
