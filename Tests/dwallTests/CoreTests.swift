@@ -12,7 +12,10 @@ struct CoreTests {
         let req = try parseRequest(["set", #filePath, "--display", "all", "--fit", "contain"])
         #expect(req.selection?.fit == .contain)
         #expect(req.display == "all")
-        #expect(req.selection?.path == #filePath)
+        let path = try #require(req.selection?.path)
+        // A checkout under /tmp may be reported as /private/tmp by the compiler.
+        #expect(URL(fileURLWithPath: path).resolvingSymlinksInPath() ==
+                URL(fileURLWithPath: #filePath).resolvingSymlinksInPath())
         #expect(try parseRequest(["set", #filePath]).display == "1")
         #expect(try parseRequest(["set", #filePath]).selection?.fit == .cover)
         #expect(try parseRequest(["power", "eco"]).power == .eco)
