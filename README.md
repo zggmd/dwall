@@ -2,13 +2,13 @@
 
 **轻量、原生的 macOS 动态壁纸命令行工具。** 将本地视频、GIF、APNG 或动态 WebP 放在桌面图标下方静音循环播放。关闭终端后仍可播放，运行 `dwall stop` 即可退出。
 
-A native Swift CLI for animated macOS wallpapers. Per-display playback, automatic pause when hidden, and no third-party runtime dependencies.
+A native Swift CLI for animated macOS wallpapers. Sequential and shuffled playlists, per-display playback, automatic pause when hidden, and no third-party runtime dependencies.
 
 [快速开始](#快速开始) · [使用指南](docs/usage.md) · [CLI 接口](docs/cli.md) · [编译与测试](docs/build.md) · [性能数据](benchmarks/README.md) · [Codex 技能](docs/skill.md)
 
 ## 快速开始
 
-**[下载 dwall v0.1.0 通用版 ZIP](https://github.com/zggmd/dwall/releases/download/v0.1.0/dwall-macos-universal.zip)** · [直接下载可执行文件](https://github.com/zggmd/dwall/releases/download/v0.1.0/dwall) · [SHA-256 校验值](https://github.com/zggmd/dwall/releases/download/v0.1.0/SHA256SUMS) · [所有版本](https://github.com/zggmd/dwall/releases)
+**[下载 dwall v0.2.0 通用版 ZIP](https://github.com/zggmd/dwall/releases/download/v0.2.0/dwall-macos-universal.zip)** · [直接下载可执行文件](https://github.com/zggmd/dwall/releases/download/v0.2.0/dwall) · [SHA-256 校验值](https://github.com/zggmd/dwall/releases/download/v0.2.0/SHA256SUMS) · [所有版本](https://github.com/zggmd/dwall/releases)
 
 支持 macOS 14 及以上版本，包含 Apple Silicon 和 Intel 两种架构。运行 CLI 无需 Xcode、Swift 工具链或第三方播放器。请在已登录的 Mac 桌面中使用终端。
 
@@ -25,7 +25,7 @@ A native Swift CLI for animated macOS wallpapers. Per-display playback, automati
 
 如果直接下载单个 `dwall` 文件，请在文件所在目录先运行 `chmod +x ./dwall`。ZIP 已保留执行权限。GitHub 自动生成的 **Source code** 压缩包只包含源码。
 
-**首次打开** · v0.1.0 使用本地临时签名（ad hoc），未经 Apple 公证。macOS 可能提示无法验证开发者。请先核对下载来源和 SHA-256，再参阅 [Apple 安全打开 App 的说明](https://support.apple.com/zh-cn/102445)。如果提示文件已损坏、存在恶意软件或校验不符，请停止使用。
+**首次打开** · v0.2.0 使用本地临时签名（ad hoc），未经 Apple 公证。macOS 可能提示无法验证开发者。请先核对下载来源和 SHA-256，再参阅 [Apple 安全打开 App 的说明](https://support.apple.com/zh-cn/102445)。如果提示文件已损坏、存在恶意软件或校验不符，请停止使用。
 
 ### 通过终端安装到当前用户
 
@@ -36,8 +36,8 @@ A native Swift CLI for animated macOS wallpapers. Per-display playback, automati
   tmp="$(mktemp -d)" || exit 1
   trap 'rm -f "$tmp/dwall"; rmdir "$tmp"' EXIT
   cd "$tmp" &&
-  curl -fL https://github.com/zggmd/dwall/releases/download/v0.1.0/dwall -o dwall &&
-  echo '26a8909e6a4fd706c6f6c275b16671195679d15dbaa83b409f0f7f7bc546b387  dwall' | shasum -a 256 -c - &&
+  curl -fL https://github.com/zggmd/dwall/releases/download/v0.2.0/dwall -o dwall &&
+  echo 'd237bc72e56359d8330f6005c93ed4dde979883d9f520b442200225aa19144c5  dwall' | shasum -a 256 -c - &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 755 dwall "$HOME/.local/bin/dwall"
 ) &&
@@ -54,21 +54,24 @@ dwall --help
 ```sh
 dwall displays
 dwall set "$HOME/Movies/forest.mov" --display 2 --fit contain
+dwall set ~/Movies/ocean.mp4 ~/Movies/forest.mov --order sequential
+dwall set "$HOME/Movies/壁纸" --order random --display all
 dwall pause
 dwall resume
 dwall power eco
 ```
 
 - 主屏默认等比铺满。可以为每块屏幕指定不同内容，或用 `--display all` 统一设置。
+- 多文件按参数顺序循环，目录按文件名自然排序。加 `--order random` 可每轮重新洗牌。视频播完或动图播放一轮后切换，轮播跳过单帧图片。[查看轮播示例](docs/usage.md#顺序和随机轮播)
 - 使用 AVFoundation 播放视频，使用 ImageIO 按需解码动图。兼容性由 macOS 和文件编码决定。
 - 每块屏幕独立响应遮挡。持续不可见约 30 秒时释放播放器，重新可见时从头播放。电池供电时可用 `eco` 自动暂停。
 - 无 Dock 图标、菜单栏或网络服务。登录自启默认关闭。
 
 ## 实测体积与能耗
 
-v0.1.0 通用版 ZIP 为 **224,038 字节（约 219 KiB）**，解压后的双架构可执行文件为 **581,360 字节（约 568 KiB）**。
+v0.2.0 通用版 ZIP 为 **261,475 字节（约 255 KiB）**，解压后的双架构可执行文件为 **664,672 字节（约 649 KiB）**。
 
-下表使用 M1 Max、macOS 27.2.1 上的 arm64 单架构 Release 测试版（约 539 KiB）。实测在双屏环境中仅主屏播放，CPU 以单个核心为 100%。
+下表为 v0.1.0 单文件测试结果，使用 M1 Max、macOS 27.2.1 上的 arm64 单架构 Release 测试版（约 539 KiB）。实测在双屏环境中仅主屏播放，CPU 以单个核心为 100%。
 
 | 素材 | 平均进程内存 | 平均 CPU | 进程归属功率 |
 | --- | ---: | ---: | ---: |

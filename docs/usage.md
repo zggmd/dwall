@@ -26,11 +26,25 @@ dwall stop
 - `dwall autostart on` 或 `off` 控制下次登录恢复，默认不开启。请先把可执行文件放在固定位置。启用后，即使本次运行过 `stop`，下次登录也会尝试恢复。配置与素材需要保持可访问。
 - 不修改锁屏、航拍壁纸资源或屏保。AppKit 不保证所有系统版本、台前调度、桌面小组件和第三方桌面工具组合下的层级完全一致。
 
+## 顺序和随机轮播
+
+```sh
+dwall set ~/Movies/sea.mp4 ~/Movies/sky.mov ~/Pictures/rain.gif
+dwall set "$HOME/Movies/壁纸" --order sequential --display 2
+dwall set "$HOME/Movies/壁纸" --order random --display all --fit cover
+```
+
+多个文件默认按参数顺序播放。传入一个目录时，按文件名自然排序（2 在 10 之前），只读取当前层可见的 MP4、MOV、M4V、GIF、APNG、PNG 和 WebP 文件。设置和登录恢复时读取目录，增删文件后可重新运行 `set` 刷新。
+
+每段视频播完、每张动图播放一轮后自动切换。默认 `sequential` 播到末尾后回到第一项。`random` 每轮打乱一次，素材各播放一次，多个不同文件时避免跨轮连续重复。轮播会跳过单帧图片及打开失败的素材。若没有可播放的动态素材，设置失败并保留原壁纸。
+
+`--display all` 的屏幕共用播放列表，首先播完的屏幕触发整组切换。被遮挡的屏幕仍会暂停，恢复可见时显示当前条目。分别执行 `--display 1` 和 `--display 2` 可使用独立的播放列表。运行 `dwall status` 可查看当前路径、模式和序号。登录恢复会重新开始播放列表。
+
 ## 支持的媒体
 
 视频优先使用本地 MP4、MOV、M4V 中的 H.264 或 HEVC 视频轨。实际兼容性由系统 AVFoundation 判断。没有附带 FFmpeg。状态中的 `hardware-capable` 表示硬件支持这种编码，无法证明特定文件的解码路径。
 
-GIF、APNG（包括 .png 扩展名）和动态 WebP 通过 ImageIO 读取帧和延时。应用只保留当前帧和一个待显示帧，系统内部仍可能分配合成缓存。透明内容下方为黑色。动图始终循环，最短显示间隔约为 1/60 秒。
+GIF、APNG（包括 .png 扩展名）和动态 WebP 通过 ImageIO 读取帧和延时。应用只保留当前帧和一个待显示帧，系统内部仍可能分配合成缓存。透明内容下方为黑色。单文件模式下动图始终循环，最短显示间隔约为 1/60 秒。
 
 ## 素材优化
 

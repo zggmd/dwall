@@ -26,7 +26,7 @@ enum Optimizer {
         var total = entries.reduce(0) { $0 + $1.size }
         let cfg = try Config.read()
         let configured = Array(cfg.screens.values) + [cfg.fallback].compactMap { $0 }
-        let pinned = Set(configured.map { canonical(URL(fileURLWithPath: $0.path)) })
+        let pinned = Set(try configured.flatMap { try $0.paths() }.map { canonical(URL(fileURLWithPath: $0)) })
         for file in entries where total > budget && !pinned.contains(canonical(file.url)) {
             try fm.removeItem(at: file.url)
             total -= file.size

@@ -102,21 +102,37 @@ protocol Playback: AnyObject {
 final class MoviePlayback: Playback {
     let player = AVQueuePlayer()
     let output = AVPlayerLayer()
-    let loop: AVPlayerLooper
+    private var loop: AVPlayerLooper?
+    private var observers = [NSObjectProtocol]()
     let summary: String
     var layer: CALayer { output }
     var detail: String {
-        let failure = loop.error ?? player.currentItem?.error ?? player.error
+        let failure = loop?.error ?? player.currentItem?.error ?? player.error
         if let failure { return "Error: \(failure.localizedDescription)" }
         return "\(summary) rate=\(player.rate) time=\(String(format: "%.2f", player.currentTime().seconds))s"
     }
 
-    init(_ video: Video, fit: Fit) {
+    init(_ video: Video, fit: Fit, onEnd: (() -> Void)?) {
         summary = "\(Int(video.size.width))x\(Int(video.size.height)) \(video.codec) \(video.fps)fps hardware-capable=\(video.hardware)"
         player.isMuted = true
         player.preventsDisplaySleepDuringVideoPlayback = false
         player.allowsExternalPlayback = false
-        loop = AVPlayerLooper(player: player, templateItem: AVPlayerItem(asset: video.asset))
+        let item = AVPlayerItem(asset: video.asset)
+        if let onEnd {
+            player.actionAtItemEnd = .pause
+            for event in [AVPlayerItem.didPlayToEndTimeNotification, AVPlayerItem.failedToPlayToEndTimeNotification] {
+                observers.append(NotificationCenter.default.addObserver(forName: event, object: item, queue: .main) {
+                    [weak self] _ in
+                    DispatchQueue.main.async {
+                        guard self != nil else { return }
+                        onEnd()
+                    }
+                })
+            }
+            player.insert(item, after: nil)
+        } else {
+            loop = AVPlayerLooper(player: player, templateItem: item)
+        }
         output.player = player
         output.videoGravity = fit == .cover ? .resizeAspectFill : fit == .contain ? .resizeAspect : .resize
     }
@@ -124,7 +140,8 @@ final class MoviePlayback: Playback {
     func pause() { player.pause() }
     deinit {
         player.pause()
-        loop.disableLooping()
+        for observer in observers { NotificationCenter.default.removeObserver(observer) }
+        loop?.disableLooping()
         player.removeAllItems()
     }
 }
@@ -139,7 +156,10 @@ final class ImagePlayback: Playback {
     var generation = 0
     var detail: String { "Image \(Int(frames.size.width))x\(Int(frames.size.height)) frame=\(index + 1)/\(frames.count)" }
 
-    init(_ frames: Frames, fit: Fit) {
+    let onEnd: (() -> Void)?
+
+    init(_ frames: Frames, fit: Fit, onEnd: (() -> Void)?) {
+        self.onEnd = onEnd
         self.frames = frames
         layer.contentsGravity = fit == .cover ? .resizeAspectFill : fit == .contain ? .resizeAspect : .resize
         layer.masksToBounds = true
@@ -153,7 +173,15 @@ final class ImagePlayback: Playback {
     }
 
     // Decode just one frame ahead. Pausing invalidates both pending callbacks.
-    func schedule(_ next: Int, at deadline: DispatchTime, token: Int) {
+    func schedule(_ position: Int, at deadline: DispatchTime, token: Int) {
+        if position == frames.count, let onEnd {
+            DispatchQueue.main.asyncAfter(deadline: deadline) { [weak self] in
+                guard let self, running, generation == token else { return }
+                onEnd()
+            }
+            return
+        }
+        let next = position % frames.count
         decoder.async { [weak self, frames] in
             let (image, delay) = autoreleasepool { (frames.frame(next), frames.delay(next)) }
             DispatchQueue.main.asyncAfter(deadline: deadline) { [weak self] in
@@ -163,7 +191,7 @@ final class ImagePlayback: Playback {
                 self.layer.contents = image
                 CATransaction.commit()
                 self.index = next
-                self.schedule((next + 1) % frames.count, at: .now() + delay, token: token)
+                self.schedule(next + 1, at: .now() + delay, token: token)
             }
         }
     }

@@ -1,5 +1,6 @@
 import Foundation
 
+enum PlayOrder: String, Codable { case sequential, random }
 enum Fit: String, Codable { case cover, contain, stretch }
 enum Power: String, Codable { case performance, balanced, eco }
 
@@ -12,6 +13,23 @@ struct Failure: LocalizedError {
 struct Selection: Codable, Equatable {
     var path: String
     var fit: Fit = .cover
+    // Optional for compatibility with single-file settings saved by v0.1.
+    var order: PlayOrder?
+    var additionalPaths: [String]?
+
+    func paths() throws -> [String] {
+        let url = URL(fileURLWithPath: path)
+        guard order != nil, additionalPaths == nil, url.hasDirectoryPath else {
+            return [path] + (additionalPaths ?? [])
+        }
+        let extensions = ["mp4", "mov", "m4v", "gif", "apng", "png", "webp"]
+        return try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isRegularFileKey],
+                                                            options: [.skipsHiddenFiles])
+            .filter { extensions.contains($0.pathExtension.lowercased()) &&
+                (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
+            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+            .map(\.path)
+    }
 }
 
 struct Config: Codable {
@@ -80,7 +98,7 @@ struct Conditions {
 }
 
 let help = """
-dwall set FILE [--display N|all] [--fit cover|contain|stretch]
+dwall set FILE...|DIRECTORY [--order sequential|random] [--display N|all] [--fit cover|contain|stretch]
 dwall pause | resume | stop | status | displays
 dwall power balanced|eco|performance
 dwall autostart on|off
@@ -114,11 +132,24 @@ func parseRequest(_ args: [String]) throws -> Request {
     var req = Request(action: action)
     switch action {
     case "set" where args.count >= 2:
-        let opts = try parseOptions(Array(args.dropFirst(2)), allowed: ["--fit", "--display"])
+        let inputs = args.dropFirst().prefix { !$0.hasPrefix("--") }
+        guard !inputs.isEmpty else { throw Failure(help) }
+        let opts = try parseOptions(Array(args.dropFirst(1 + inputs.count)), allowed: ["--fit", "--display", "--order"])
         req.display = opts["--display"] ?? "1"
         guard req.display == "all" || (Int(req.display) ?? 0) > 0,
-              let fit = Fit(rawValue: opts["--fit"] ?? "cover") else { throw Failure(help) }
-        req.selection = Selection(path: try localURL(args[1]).path, fit: fit)
+              let fit = Fit(rawValue: opts["--fit"] ?? "cover"),
+              let order = PlayOrder(rawValue: opts["--order"] ?? "sequential") else { throw Failure(help) }
+        let first = URL(fileURLWithPath: (args[1] as NSString).expandingTildeInPath).standardizedFileURL
+        if first.hasDirectoryPath && inputs.count == 1 {
+            req.selection = Selection(path: first.path, fit: fit, order: order)
+        } else {
+            let paths = try inputs.map { try localURL($0).path }
+            let playlist = paths.count > 1 || opts["--order"] != nil
+            req.selection = Selection(path: paths[0], fit: fit, order: playlist ? order : nil,
+                                      additionalPaths: playlist ? Array(paths.dropFirst()) : nil)
+        }
+        // Older renderers must reject playlists instead of setting only the first file.
+        if req.selection?.order != nil { req.action = "playlist" }
     case "power" where args.count == 2:
         guard let policy = Power(rawValue: args[1]) else { throw Failure(help) }
         req.power = policy

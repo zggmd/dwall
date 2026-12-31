@@ -50,7 +50,7 @@ struct CLI {
         let manager = try Manager()
         try IPC.start { req in
             var reply = await manager.handle(req)
-            if manager.desktops.isEmpty && (req.action == "set" || req.action == "restore") {
+            if manager.desktops.isEmpty && ["set", "playlist", "restore"].contains(req.action) {
                 reply.terminate = true
             }
             return reply
@@ -69,7 +69,7 @@ struct CLI {
                 try cfg.save()
                 print("Power \(cfg.power.rawValue)")
                 return
-            case "set", "restore": break
+            case "set", "playlist", "restore": break
             default: throw Failure("No running wallpaper")
             }
             let proc = Process()

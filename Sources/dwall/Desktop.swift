@@ -14,14 +14,16 @@ extension NSScreen {
 @MainActor
 final class Desktop {
     let window: NSWindow
-    let selection: Selection
+    let group: PlaybackGroup
+    let onEnd: () -> Void
     var player: Playback?
     var reason: String? = "starting"
     var releaseTask: Task<Void, Never>?
     var error: String?
 
-    init(_ screen: NSScreen, _ selection: Selection, _ media: Media) {
-        self.selection = selection
+    init(_ screen: NSScreen, _ group: PlaybackGroup, _ media: Media, onEnd: @escaping () -> Void) {
+        self.group = group
+        self.onEnd = onEnd
         window = NSWindow(contentRect: screen.frame, styleMask: .borderless,
                           backing: .buffered, defer: false)
         window.setFrame(screen.frame, display: false)
@@ -39,15 +41,25 @@ final class Desktop {
     }
 
     func install(_ media: Media) {
+        let end = group.list.paths.count > 1 ? onEnd : nil
         switch media {
-        case .video(let video): player = MoviePlayback(video, fit: selection.fit)
-        case .image(let frames): player = ImagePlayback(frames, fit: selection.fit)
+        case .video(let video): player = MoviePlayback(video, fit: group.selection.fit, onEnd: end)
+        case .image(let frames): player = ImagePlayback(frames, fit: group.selection.fit, onEnd: end)
         }
         guard let parent = window.contentView?.layer, let layer = player?.layer else { return }
         layer.frame = parent.bounds
         layer.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
         parent.addSublayer(layer)
         error = nil
+    }
+
+    func replace(_ media: Media) {
+        releaseTask?.cancel()
+        unload()
+        // A covered screen follows the shared cursor without decoding.
+        if let reason, ["sleep", "inactive session", "occluded"].contains(reason) { return }
+        install(media)
+        if reason == nil { player?.play() }
     }
 
     func update(reason new: String?) {
@@ -65,9 +77,10 @@ final class Desktop {
         } else if let player {
             if new == nil { player.play() }
         } else {
-            releaseTask = Task { [weak self, selection] in
+            let path = group.list.path
+            releaseTask = Task { [weak self] in
                 do {
-                    let media = try await Media.open(localURL(selection.path))
+                    let media = try await Media.open(localURL(path))
                     guard !Task.isCancelled else { return }
                     self?.install(media)
                     if self?.reason == nil { self?.player?.play() }
@@ -164,7 +177,28 @@ final class Manager {
         }
     }
 
-    func reconcile(prepared: (Selection, Media)? = nil) async {
+    func advance(_ group: PlaybackGroup) {
+        group.advance { [weak self] result in
+            guard let self else { return }
+            var first = true
+            for desktop in desktops.values where desktop.group === group {
+                do {
+                    var media = try result.get()
+                    // ImageIO decoding happens on separate queues per screen.
+                    if !first, case .image = media {
+                        guard let frames = Frames(URL(fileURLWithPath: group.list.path)) else {
+                            throw Failure("Cannot reload image")
+                        }
+                        media = .image(frames)
+                    }
+                    desktop.replace(media)
+                    first = false
+                } catch { desktop.error = error.localizedDescription }
+            }
+        }
+    }
+
+    func reconcile(prepared: (PlaybackGroup, Media)? = nil) async {
         generation += 1
         let current = generation
         let screens = NSScreen.screens
@@ -173,28 +207,46 @@ final class Manager {
             entry.close()
         }
         startupErrors.removeAll()
+        var groups = [String: PlaybackGroup]()
+        for desktop in desktops.values { groups[desktop.group.id] = desktop.group }
+        if let (group, _) = prepared { groups[group.id] = group }
         var remaining = prepared
         for screen in screens {
             let id = screen.key
+            let key = config.screens[id] == nil ? "all" : id
             guard let selection = config.screens[id] ?? config.fallback else {
                 desktops.removeValue(forKey: id)?.close()
                 continue
             }
-            if let current = desktops[id], current.selection == selection {
-                current.window.setFrame(screen.frame, display: true)
-                continue
-            }
             do {
-                // Use the validated asset once. Each additional screen needs its own ImageIO source.
-                let media: Media
-                if let ready = remaining, ready.0 == selection {
-                    media = ready.1
-                    remaining = nil
+                let group: PlaybackGroup
+                var media: Media
+                if let existing = groups[key], existing.selection == selection {
+                    group = existing
+                    if let desktop = desktops[id], desktop.group === group {
+                        desktop.window.setFrame(screen.frame, display: true)
+                        continue
+                    }
+                    if let ready = remaining, ready.0 === group {
+                        media = ready.1
+                        remaining = nil
+                    } else {
+                        // The shared cursor can move while a new screen is joining.
+                        var path: String
+                        repeat {
+                            path = group.list.path
+                            media = try await Media.open(localURL(path))
+                        } while path != group.list.path
+                    }
                 } else {
-                    media = try await Media.open(localURL(selection.path))
+                    group = try PlaybackGroup(id: key, selection: selection)
+                    media = try await group.load()
+                    groups[key] = group
                 }
                 guard current == generation else { return }
-                let new = Desktop(screen, selection, media)
+                let new = Desktop(screen, group, media) { [weak self, weak group] in
+                    if let group { self?.advance(group) }
+                }
                 desktops.updateValue(new, forKey: id)?.close()
             } catch {
                 guard current == generation else { return }
@@ -210,16 +262,17 @@ final class Manager {
             case "stop":
                 for desktop in desktops.values { desktop.close() }
                 return Reply(message: "Stopped")
-            case "set":
+            case "set", "playlist":
                 guard let selection = req.selection else { throw Failure("Missing file") }
                 let screens = NSScreen.screens
                 let all = req.display == "all"
                 let n = Int(req.display) ?? 1
                 guard n > 0, n <= screens.count else { throw Failure("Unknown display: \(req.display)") }
-                let url = try localURL(selection.path)
-                let media = try await Media.open(url)
+                let group = try PlaybackGroup(id: all ? "all" : screens[n - 1].key, selection: selection)
+                let media = try await group.load()
                 var next = config
                 if case .image(let frames) = media, frames.count == 1 {
+                    let url = try localURL(selection.path)
                     let scaling: NSImageScaling = selection.fit == .stretch ? .scaleAxesIndependently : .scaleProportionallyUpOrDown
                     let options: [NSWorkspace.DesktopImageOptionKey: Any] = [
                         .imageScaling: scaling.rawValue, .allowClipping: selection.fit == .cover
@@ -234,11 +287,11 @@ final class Manager {
                     }
                     if all { next.screens.removeAll() }
                 } else {
-                    next.set(selection, for: all ? "all" : screens[n - 1].key)
+                    next.set(selection, for: group.id)
                 }
                 try next.save()
                 config = next
-                await reconcile(prepared: (selection, media))
+                await reconcile(prepared: (group, media))
                 // Let AppKit report the initial occlusion state before replying to the CLI.
                 try await Task.sleep(for: .milliseconds(120))
                 refresh()
@@ -265,8 +318,12 @@ final class Manager {
         for (index, screen) in NSScreen.screens.enumerated() {
             if let d = desktops[screen.key] {
                 let state = d.reason.map { "Paused (\($0))" } ?? "Playing"
-                lines.append("[\(index + 1)] \(screen.localizedName) | \(state) | \(d.selection.fit.rawValue)")
-                lines.append(d.selection.path)
+                lines.append("[\(index + 1)] \(screen.localizedName) | \(state) | \(d.group.selection.fit.rawValue)")
+                let list = d.group.list
+                lines.append(list.path)
+                if let order = d.group.selection.order {
+                    lines.append("Playlist \(order.rawValue) \(list.index + 1)/\(list.paths.count)")
+                }
                 lines.append(d.error ?? d.player?.detail ?? "Released")
             }
         }

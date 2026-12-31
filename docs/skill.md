@@ -22,6 +22,8 @@
 - 用 $dwall 把 ~/Movies/ocean.mp4 换成主屏壁纸，等比铺满。
 - 用 $dwall 将 ~/Pictures/rain.webp 作为副屏动态壁纸，完整显示。
 - 用 $dwall 将 ~/Pictures/clouds.gif 优化为 24 fps 的视频再设成壁纸。
+- 用 $dwall 把 ~/Movies/壁纸 目录里的动态壁纸随机循环播放，两个屏幕都设置。
+- 用 $dwall 将 ~/Movies/sea.mp4 和 ~/Movies/sky.mov 按顺序轮播。
 - 用 $dwall 暂停动态壁纸，保留当前画面。
 - 用 $dwall 停止播放，露出原桌面。
 

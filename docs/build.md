@@ -4,9 +4,9 @@
 
 ## 免编译安装
 
-只使用 dwall 时，直接[下载 macOS 通用版 ZIP](https://github.com/zggmd/dwall/releases/download/v0.1.0/dwall-macos-universal.zip)，按 [README 的快速开始](../README.md#快速开始) 运行即可。下文的 Swift 工具链要求仅针对源码构建和测试。
+只使用 dwall 时，直接[下载 macOS 通用版 ZIP](https://github.com/zggmd/dwall/releases/download/v0.2.0/dwall-macos-universal.zip)，按 [README 的快速开始](../README.md#快速开始) 运行即可。下文的 Swift 工具链要求仅针对源码构建和测试。
 
-如需手动核对下载包，在存放 ZIP 的目录运行 `shasum -a 256 dwall-macos-universal.zip`，对照同一版本的 [SHA256SUMS](https://github.com/zggmd/dwall/releases/download/v0.1.0/SHA256SUMS) 中对应文件名的值。解压后也可以校验 `dwall`。两个文件的校验值不同。
+如需手动核对下载包，在存放 ZIP 的目录运行 `shasum -a 256 dwall-macos-universal.zip`，对照同一版本的 [SHA256SUMS](https://github.com/zggmd/dwall/releases/download/v0.2.0/SHA256SUMS) 中对应文件名的值。解压后也可以校验 `dwall`。两个文件的校验值不同。
 
 临时运行时可直接从解压目录调用 `./dwall`。若需常驻、开机自启或使用 Codex 技能，建议先把程序安装到固定位置。更新时先用旧版本执行 `dwall stop`，再用新版本替换。使用独立程序也可以先执行 `./dwall autostart off` 和 `./dwall stop`，然后移除该文件。
 
@@ -59,7 +59,7 @@ dwall stop
 ./scripts/test.sh
 ```
 
-测试覆盖命令行解析、非法选项、节能策略、多个暂停条件、配置往返、缓存路径和输出尺寸。独立开发工具环境中的脚本会显式定位 Testing.framework。单元测试不会更改桌面。
+测试覆盖命令行解析、非法选项、目录筛选与排序、随机轮次、动图结束回调、静态图片保护、节能策略、多个暂停条件、配置往返、缓存路径和输出尺寸。独立开发工具环境中的脚本会显式定位 Testing.framework。单元测试不会更改桌面。
 
 需要验证桌面显示时，请使用自己的视频。先检查当前是否已有壁纸在播放，再依次检查桌面图标、虚拟桌面、全屏遮挡和解除遮挡。测试结束运行 `dwall stop`。手动测试会修改持久配置。性能复测方法见[测试报告](../benchmarks/README.md)。
 
