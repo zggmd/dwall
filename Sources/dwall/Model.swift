@@ -102,6 +102,7 @@ dwall set FILE...|DIRECTORY [--order sequential|random] [--display N|all] [--fit
 dwall pause | resume | stop | status | displays
 dwall power balanced|eco|performance
 dwall autostart on|off
+dwall keepalive on|off|status
 dwall optimize FILE [--resolution 1080p] [--fps 24]
 dwall cache info|clear
 """
@@ -160,5 +161,7 @@ func parseRequest(_ args: [String]) throws -> Request {
     return req
 }
 
-let stateRoot = ProcessInfo.processInfo.environment["DWALL_HOME"].map { URL(fileURLWithPath: $0) }
-    ?? FileManager.default.homeDirectoryForCurrentUser
+let customHome = ProcessInfo.processInfo.environment["DWALL_HOME"].map {
+    URL(fileURLWithPath: $0).standardizedFileURL.resolvingSymlinksInPath()
+}
+let stateRoot = customHome ?? FileManager.default.homeDirectoryForCurrentUser

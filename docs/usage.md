@@ -69,9 +69,25 @@ dwall cache clear
 
 三种模式下，系统报告屏幕休眠、会话非活动、热状态严重或窗口完全不可见时都会暂停。不可见、休眠或会话非活动持续 30 秒会释放播放器，恢复时从头开始。手动暂停保留最后一帧。锁屏的额外通知取决于 macOS 版本。最大化窗口留出菜单栏或透明区域时，系统可能仍判定桌面可见。
 
+## 进程保活
+
+从 v0.3.0 起支持保活。请先将[下载的程序](../README.md#快速开始)安装在固定路径，再启用保活。
+
+```sh
+dwall keepalive on
+dwall keepalive status
+dwall keepalive off
+```
+
+- 默认关闭。切换开关时，正在运行的播放器会按已保存的配置重新启动，轮播从头开始，随机列表重新洗牌。未运行时只保存开关，等下次设置动态壁纸再生效。
+- 开启后，当前图形会话中的 `launchd` 直接管理播放进程，无需额外的常驻监控程序。异常退出后会重新读取配置和本地素材，保留手动暂停和节能策略。系统限制频繁重启，短时间内再次退出可能需要等十秒左右。若配置损坏或没有可恢复的素材，程序会退出，修复后请重新 `set`。
+- `dwall stop` 会停止播放并取消待执行的重启，保留保活偏好。下次 `set` 动态素材时重新启用保护。要永久关闭保活，使用 `dwall keepalive off`。登录自启单独由 `dwall autostart on|off` 控制。
+- 保活只处理进程退出。进程仍在但处于暂停或卡住状态时，不会强制重启。播放本地素材无需网络。
+
 ## 文件与排查
 
 - 设置位于 `~/Library/Application Support/dwall/config.json`。
+- 保活任务配置位于 `~/Library/Application Support/dwall/renderer.plist`，通过 `keepalive off` 移除。
 - 缓存位于 `~/Library/Caches/dwall`，自启配置位于 `~/Library/LaunchAgents/local.dwall.login.plist`。
 - 控制通道使用用户临时目录中的 Unix socket。运行一个常驻播放进程，命令返回后控制端退出。
 
@@ -83,6 +99,7 @@ dwall cache clear
 | `Paused (occluded)` | 让桌面露出一部分，等系统重新报告窗口可见。 |
 | `Paused (manual)` | 运行 `dwall resume`。 |
 | `Paused (battery)` | 接入电源，或按需改用 `balanced`。 |
+| `Paused (low power mode)` | 退出系统低电量模式后会自动恢复。也可用 `dwall power performance` 持续允许低电量时播放，可能增加电池消耗。用 `dwall power balanced` 恢复默认策略。 |
 | `Released` | 已因长时间不可见而释放播放器。检查源文件仍可访问，恢复可见后会重新加载。 |
 | `Unknown display` | 运行 `dwall displays`，按当前编号设置。 |
 | 无法解码 | 检查本地路径和视频轨道。可尝试提供使用 H.264 或 HEVC 编码的 MP4。 |

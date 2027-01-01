@@ -8,7 +8,7 @@ A native Swift CLI for animated macOS wallpapers. Sequential and shuffled playli
 
 ## 快速开始
 
-**[下载 dwall v0.2.0 通用版 ZIP](https://github.com/zggmd/dwall/releases/download/v0.2.0/dwall-macos-universal.zip)** · [直接下载可执行文件](https://github.com/zggmd/dwall/releases/download/v0.2.0/dwall) · [SHA-256 校验值](https://github.com/zggmd/dwall/releases/download/v0.2.0/SHA256SUMS) · [所有版本](https://github.com/zggmd/dwall/releases)
+**[下载 dwall v0.3.0 通用版 ZIP](https://github.com/zggmd/dwall/releases/download/v0.3.0/dwall-macos-universal.zip)** · [直接下载可执行文件](https://github.com/zggmd/dwall/releases/download/v0.3.0/dwall) · [SHA-256 校验值](https://github.com/zggmd/dwall/releases/download/v0.3.0/SHA256SUMS) · [所有版本](https://github.com/zggmd/dwall/releases)
 
 支持 macOS 14 及以上版本，包含 Apple Silicon 和 Intel 两种架构。运行 CLI 无需 Xcode、Swift 工具链或第三方播放器。请在已登录的 Mac 桌面中使用终端。
 
@@ -25,7 +25,7 @@ A native Swift CLI for animated macOS wallpapers. Sequential and shuffled playli
 
 如果直接下载单个 `dwall` 文件，请在文件所在目录先运行 `chmod +x ./dwall`。ZIP 已保留执行权限。GitHub 自动生成的 **Source code** 压缩包只包含源码。
 
-**首次打开** · v0.2.0 使用本地临时签名（ad hoc），未经 Apple 公证。macOS 可能提示无法验证开发者。请先核对下载来源和 SHA-256，再参阅 [Apple 安全打开 App 的说明](https://support.apple.com/zh-cn/102445)。如果提示文件已损坏、存在恶意软件或校验不符，请停止使用。
+**首次打开** · v0.3.0 使用本地临时签名（ad hoc），未经 Apple 公证。macOS 可能提示无法验证开发者。请先核对下载来源和 SHA-256，再参阅 [Apple 安全打开 App 的说明](https://support.apple.com/zh-cn/102445)。如果提示文件已损坏、存在恶意软件或校验不符，请停止使用。
 
 ### 通过终端安装到当前用户
 
@@ -36,8 +36,8 @@ A native Swift CLI for animated macOS wallpapers. Sequential and shuffled playli
   tmp="$(mktemp -d)" || exit 1
   trap 'rm -f "$tmp/dwall"; rmdir "$tmp"' EXIT
   cd "$tmp" &&
-  curl -fL https://github.com/zggmd/dwall/releases/download/v0.2.0/dwall -o dwall &&
-  echo 'd237bc72e56359d8330f6005c93ed4dde979883d9f520b442200225aa19144c5  dwall' | shasum -a 256 -c - &&
+  curl -fL https://github.com/zggmd/dwall/releases/download/v0.3.0/dwall -o dwall &&
+  echo 'cb98879a7604f342fc1290ee834e210d122ad2233b392475db1e3f0bf1f33f89  dwall' | shasum -a 256 -c - &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 755 dwall "$HOME/.local/bin/dwall"
 ) &&
@@ -67,9 +67,13 @@ dwall power eco
 - 每块屏幕独立响应遮挡。持续不可见约 30 秒时释放播放器，重新可见时从头播放。电池供电时可用 `eco` 自动暂停。
 - 无 Dock 图标、菜单栏或网络服务。登录自启默认关闭。
 
+壁纸不动时，先用 `dwall status` 查看原因。若显示 `Paused (low power mode)`，可以接入电源并确认系统已退出低电量模式，或执行 `dwall power performance` 允许低电量模式下播放，代价是增加电池消耗。播放本地文件无需联网。
+
+**可选保活**。使用 `dwall keepalive on` 启用，播放进程异常退出后，macOS 会按上次配置恢复壁纸。运行 `dwall keepalive status` 查看状态，运行 `dwall keepalive off` 关闭。手动 `dwall stop` 仍然有效。保活和登录自启均默认关闭。[保活与排查](docs/usage.md#进程保活)
+
 ## 实测体积与能耗
 
-v0.2.0 通用版 ZIP 为 **261,475 字节（约 255 KiB）**，解压后的双架构可执行文件为 **664,672 字节（约 649 KiB）**。
+v0.3.0 通用版 ZIP 为 **276,123 字节（约 270 KiB）**，解压后的双架构可执行文件为 **681,552 字节（约 666 KiB）**。
 
 下表为 v0.1.0 单文件测试结果，使用 M1 Max、macOS 27.2.1 上的 arm64 单架构 Release 测试版（约 539 KiB）。实测在双屏环境中仅主屏播放，CPU 以单个核心为 100%。
 

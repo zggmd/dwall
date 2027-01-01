@@ -3,7 +3,8 @@ import Darwin
 
 enum IPC {
     // macOS per-user temporary directory. Keep the path within sun_path[104].
-    static let directory = FileManager.default.temporaryDirectory.appendingPathComponent("dwall")
+    static let directory = customHome?.appendingPathComponent(".dwall-ipc")
+        ?? FileManager.default.temporaryDirectory.appendingPathComponent("dwall")
     static let path = directory.appendingPathComponent("control").path
     static let queue = DispatchQueue(label: "dwall.control")
     static var listener: Int32 = -1

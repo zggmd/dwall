@@ -16,6 +16,7 @@
 | `dwall stop` | 退出播放进程，保留配置。重复调用成功。 |
 | `dwall power balanced\|eco\|performance` | 保存全局节能策略，即使当前没有播放进程也能设置。 |
 | `dwall autostart on\|off` | 写入或移除当前用户的登录项，下次登录生效。 |
+| `dwall keepalive on\|off\|status` | 从 v0.3.0 起支持。切换或查看[异常退出恢复](usage.md#进程保活)，默认关闭。输出中的 `registered` 表示当前会话已注册任务，用 `dwall status` 确认实际播放状态。 |
 | `dwall optimize FILE [--resolution HEIGHTp] [--fps N]` | 将视频或多帧图片转成静音 HEVC MOV，成功后仅向标准输出写入缓存文件路径。 |
 | `dwall cache info` / `dwall cache clear` | 查看缓存目录、文件数和字节数。清理时保留配置仍引用的文件。 |
 
@@ -61,4 +62,4 @@ dwall set "$movie" --display 1 --fit cover
 dwall status
 ```
 
-`DWALL_HOME` 可在测试时改写配置、缓存和登录项文件的根目录。它不会隔离 Unix socket、屏幕或 macOS 静态壁纸。若已有播放进程，命令会连接已有实例。
+自 v0.3.0 起，`DWALL_HOME` 可在测试时改写配置、缓存和登录项文件的根目录，同时隔离控制 socket 和保活任务。请使用较短的专用目录，避免超过 Unix socket 的路径长度限制。屏幕和 macOS 静态壁纸仍然共享。v0.2.0 不隔离控制 socket，不能用旧版进行并行测试。

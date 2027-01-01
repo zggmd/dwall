@@ -4,9 +4,9 @@
 
 ## 免编译安装
 
-只使用 dwall 时，直接[下载 macOS 通用版 ZIP](https://github.com/zggmd/dwall/releases/download/v0.2.0/dwall-macos-universal.zip)，按 [README 的快速开始](../README.md#快速开始) 运行即可。下文的 Swift 工具链要求仅针对源码构建和测试。
+只使用 dwall 时，直接[下载 macOS 通用版 ZIP](https://github.com/zggmd/dwall/releases/download/v0.3.0/dwall-macos-universal.zip)，按 [README 的快速开始](../README.md#快速开始) 运行即可。下文的 Swift 工具链要求仅针对源码构建和测试。
 
-如需手动核对下载包，在存放 ZIP 的目录运行 `shasum -a 256 dwall-macos-universal.zip`，对照同一版本的 [SHA256SUMS](https://github.com/zggmd/dwall/releases/download/v0.2.0/SHA256SUMS) 中对应文件名的值。解压后也可以校验 `dwall`。两个文件的校验值不同。
+如需手动核对下载包，在存放 ZIP 的目录运行 `shasum -a 256 dwall-macos-universal.zip`，对照同一版本的 [SHA256SUMS](https://github.com/zggmd/dwall/releases/download/v0.3.0/SHA256SUMS) 中对应文件名的值。解压后也可以校验 `dwall`。两个文件的校验值不同。
 
 临时运行时可直接从解压目录调用 `./dwall`。若需常驻、开机自启或使用 Codex 技能，建议先把程序安装到固定位置。更新时先用旧版本执行 `dwall stop`，再用新版本替换。使用独立程序也可以先执行 `./dwall autostart off` 和 `./dwall stop`，然后移除该文件。
 
@@ -53,6 +53,8 @@ dwall stop
 
 登录项记录可执行文件绝对路径。如果移动程序，应使用新路径再次执行 `autostart on`。从源码目录直接运行时，先把程序复制出去再清理构建目录。
 
+若已开启[进程保活](usage.md#进程保活)，`stop` 会卸载当前任务。更新后再次执行 `set` 时，任务自动使用新程序路径。手动卸载前还应执行 `dwall keepalive off`。
+
 ## 测试
 
 ```sh
@@ -60,6 +62,8 @@ dwall stop
 ```
 
 测试覆盖命令行解析、非法选项、目录筛选与排序、随机轮次、动图结束回调、静态图片保护、节能策略、多个暂停条件、配置往返、缓存路径和输出尺寸。独立开发工具环境中的脚本会显式定位 Testing.framework。单元测试不会更改桌面。
+
+在已登录的图形会话中完成 Release 构建后，可用 `./scripts/test-keepalive.sh "$HOME/Movies/test.mp4"` 做保活集成测试。请传入本地视频的绝对路径。脚本会短暂显示第二个动态壁纸，使用独立配置、控制通道和任务名，强制结束测试进程并检查恢复、手动停止、开关切换及取消待重启任务。结束时清理测试实例。
 
 需要验证桌面显示时，请使用自己的视频。先检查当前是否已有壁纸在播放，再依次检查桌面图标、虚拟桌面、全屏遮挡和解除遮挡。测试结束运行 `dwall stop`。手动测试会修改持久配置。性能复测方法见[测试报告](../benchmarks/README.md)。
 
@@ -69,4 +73,4 @@ dwall stop
 ./scripts/uninstall.sh
 ```
 
-该脚本停止已安装的 dwall、关闭登录自启并删除 `~/.local/bin/dwall`。保留配置、缓存、原素材及另行安装的 Codex 技能。仅对本项目的安装使用此脚本。
+该脚本停止已安装的 dwall、关闭保活与登录自启并删除 `~/.local/bin/dwall`。保留播放配置、缓存、原素材及另行安装的 Codex 技能。仅对本项目的安装使用此脚本。
